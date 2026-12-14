@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitCore — OCP Architecture (iPhone 15 Pro Max)</title>
+  <style>
+    :root {
+      --bg-canvas: #F5F5F7;
+      --screen-bg: #FAFAFA;
+      --surface-white: #FFFFFF;
+      --surface-muted: #F2F2F5;
+      --text-primary: #111111;
+      --text-secondary: #6E6E73;
+      --text-tertiary: #9E9EA4;
+      --accent-orange: #FF7A45;
+      --accent-peach: #FFB085;
+      --accent-soft-bg: #FFF3ED;
+      --danger-text: #C93B2B;
+      --danger-bg: #FFF1EF;
+      --success-text: #1B7A43;
+      --success-bg: #ECF9F1;
+      --track-gray: #EFEFF2;
+      --border-hairline: rgba(0, 0, 0, 0.06);
+      --shadow-card: 0 16px 36px -12px rgba(17, 17, 17, 0.07), 0 4px 12px -2px rgba(17, 17, 17, 0.03);
+      --shadow-device: 0 32px 80px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      color: var(--text-primary);
+    }
+
+    .iphone-frame {
+      position: relative;
+      width: 430px;
+      height: 932px;
+      background-color: var(--screen-bg);
+      border-radius: 55px;
+      box-shadow: var(--shadow-device);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 10px solid #1C1C1E;
+    }
+
+    .status-bar {
+      position: relative;
+      z-index: 30;
+      height: 54px;
+      padding: 14px 30px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .dynamic-island {
+      position: absolute;
+      left: 50%;
+      top: 11px;
+      transform: translateX(-50%);
+      width: 126px;
+      height: 37px;
+      background-color: #000000;
+      border-radius: 20px;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ambient-header-blur {
+      position: absolute;
+      top: -60px;
+      left: -40px;
+      right: -40px;
+      height: 420px;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .blob-peach {
+      position: absolute;
+      top: -20px;
+      right: -25px;
+      width: 330px;
+      height: 330px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 146, 92, 0.42) 0%, rgba(255, 188, 148, 0.18) 55%, rgba(250, 250, 250, 0) 75%);
+      filter: blur(36px);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .blob-warm {
+      position: absolute;
+      top: 25px;
+      left: -40px;
+      width: 290px;
+      height: 270px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 198, 165, 0.45) 0%, rgba(255, 224, 204, 0.15) 60%, rgba(250, 250, 250, 0) 78%);
+      filter: blur(42px);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .view-layer {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .view-layer.active {
+      display: flex;
+    }
+
+    .login-view {
+      padding: 16px 30px 36px;
+      justify-content: space-between;
+    }
+
+    .login-top {
+      margin-top: 20px;
+    }
+
+    .label-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--accent-orange);
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(10px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255, 122, 69, 0.16);
+    }
+
+    .label-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--accent-orange);
+    }
+
+    .main-title {
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: -0.8px;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+
+    .main-title.sm {
+      font-size: 28px;
+      margin-bottom: 6px;
+    }
+
+    .sub-description {
+      font-size: 14.5px;
+      font-weight: 400;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .login-card {
+      background: var(--surface-white);
+      border-radius: 28px;
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .input-control, .select-control {
+      width: 100%;
+      height: 42px;
+      border-radius: 13px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: var(--surface-muted);
+      padding: 0 12px;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .input-control:focus, .select-control:focus {
+      border-color: var(--accent-orange);
+      background: var(--surface-white);
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      flex: 1;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pill-btn.active {
+      background: var(--accent-soft-bg);
+      color: var(--accent-orange);
+      border-color: rgba(255, 122, 69, 0.45);
+      box-shadow: inset 0 0 0 1px rgba(255, 122, 69, 0.25);
+    }
+
+    .primary-btn {
+      width: 100%;
+      height: 46px;
+      border-radius: 15px;
+      border: none;
+      background: linear-gradient(135deg, #FF8E5B 0%, #FF7A45 100%);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(255, 122, 69, 0.28);
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .secondary-btn {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: var(--text-primary);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .secondary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 26px 28px;
+      scrollbar-width: none;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .back-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-primary);
+      transition: transform 0.2s ease;
+    }
+
+    .back-btn:active {
+      transform: scale(0.92);
+    }
+
+    .user-chip {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(10px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .white-card {
+      background: var(--surface-white);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-hairline);
+      margin-bottom: 16px;
+    }
+
+    .card-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      color: var(--text-primary);
+    }
+
+    .card-status {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .card-percentage {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.8px;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .card-percentage span {
+      font-size: 15px;
+      color: var(--accent-orange);
+      margin-left: 2px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--track-gray);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #FF9E6D 0%, #FF7A45 100%);
+      border-radius: 999px;
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .section-heading {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: var(--text-secondary);
+      margin: 16px 0 10px 4px;
+    }
+
+    .notice-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--surface-white);
+      border: 1px solid var(--border-hairline);
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: transform 0.18s ease;
+    }
+
+    .notice-item:active {
+      transform: scale(0.99);
+    }
+
+    .notice-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .notice-detail-box {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-muted);
+      font-size: 12.5px;
+      color: var(--text-primary);
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .notice-item.open .notice-detail-box {
+      display: block;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-repair {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    .badge-promo {
+      background: var(--accent-soft-bg);
+      color: var(--accent-orange);
+    }
+
+    .badge-ok {
+      background: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .notice-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+      line-height: 1.35;
+    }
+
+    .notice-desc {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .subtab-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .subtab-btn {
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.07);
+      background: var(--surface-white);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .subtab-btn.active {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border-color: var(--text-primary);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .metric-box {
+      background: var(--surface-muted);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .metric-val {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .metric-diff {
+      font-size: 11.5px;
+      color: var(--accent-orange);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .slot-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      min-height: 82px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--surface-white);
+      border: 1px solid var(--border-hairline);
+      margin-bottom: 10px;
+    }
+
+    .slot-card.full {
+      opacity: 0.65;
+      background: var(--surface-muted);
+    }
+
+    .slot-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .slot-time {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .slot-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .slot-action-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      width: 112px;
+      flex-shrink: 0;
+    }
+
+    .slot-quota-text {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .slot-btn {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 11px;
+      border: none;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent-orange);
+      color: #FFFFFF;
+      text-align: center;
+    }
+
+    .slot-btn.booked {
+      background: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .slot-btn:disabled {
+      background: #D8D8DE;
+      color: #66666D;
+      cursor: not-allowed;
+    }
+
+    .equip-card {
+      padding: 15px 16px;
+      border-radius: 18px;
+      background: var(--surface-white);
+      border: 1px solid var(--border-hairline);
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .equip-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .equip-guide {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(0, 0, 0, 0.08);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .equip-card.open .equip-guide {
+      display: block;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    .cal-dow {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      padding-bottom: 4px;
+    }
+
+    .cal-day {
+      height: 36px;
+      border-radius: 11px;
+      border: none;
+      background: var(--surface-muted);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .cal-day.has-log::after {
+      content: "";
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+    }
+
+    .cal-day.selected {
+      background: var(--accent-orange);
+      color: #FFFFFF;
+    }
+
+    .cal-day.selected::after {
+      background: #FFFFFF;
+    }
+
+    .log-entry {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface-muted);
+      margin-top: 8px;
+      font-size: 12.5px;
+    }
+
+    .del-link {
+      background: none;
+      border: none;
+      color: var(--danger-text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .bottom-nav-wrapper {
+      position: relative;
+      z-index: 30;
+      padding: 10px 16px 24px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border-hairline);
+      flex-shrink: 0;
+    }
+
+    .bottom-nav {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .nav-item {
+      flex: 1;
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px 2px;
+      cursor: pointer;
+      color: var(--text-tertiary);
+      transition: color 0.2s ease, transform 0.18s ease;
+    }
+
+    .nav-item:active {
+      transform: scale(0.92);
+    }
+
+    .nav-item.active {
+      color: var(--text-primary);
+    }
+
+    .nav-item.active svg {
+      stroke: var(--accent-orange);
+    }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .home-indicator {
+      width: 134px;
+      height: 5px;
+      background-color: #111111;
+      border-radius: 999px;
+      margin: 14px auto 0;
+      opacity: 0.85;
+    }
+
+    .toast-pill {
+      position: absolute;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: rgba(17, 17, 17, 0.9);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 50;
+      max-width: 380px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast-pill.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <main class="iphone-frame" aria-label="FitCore Smart Gym App">
+    <div id="toast" class="toast-pill">Ready</div>
+
+    <div class="ambient-header-blur" aria-hidden="true">
+      <div id="blobPeach" class="blob-peach"></div>
+      <div id="blobWarm" class="blob-warm"></div>
+    </div>
+
+    <header class="status-bar">
+      <span>9:41</span>
+      <div class="dynamic-island" aria-hidden="true"></div>
+      <div class="status-icons" aria-hidden="true">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor">
+          <rect x="0" y="7" width="3" height="5" rx="1"/>
+          <rect x="4.5" y="5" width="3" height="7" rx="1"/>
+          <rect x="9" y="2.5" width="3" height="9.5" rx="1"/>
+          <rect x="13.5" y="0" width="3" height="12" rx="1"/>
+        </svg>
+        <svg width="24" height="12" viewBox="0 0 24 12" fill="none">
+          <rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="currentColor" stroke-opacity="0.35"/>
+          <rect x="2" y="2" width="17" height="8" rx="1.8" fill="currentColor"/>
+          <path d="M22 4V8C22.8 7.6 23.3 6.8 23.3 6C23.3 5.2 22.8 4.4 22 4Z" fill="currentColor" fill-opacity="0.4"/>
+        </svg>
+      </div>
+    </header>
+
+    <!-- ================= LOGIN SCREEN ================= -->
+    <section id="loginView" class="view-layer login-view active">
+      <div class="login-top">
+        <div class="label-tag">
+          <span class="label-dot"></span>
+          <span id="loginTag">FITCORE · 智慧健身系統</span>
+        </div>
+        <h1 class="main-title" id="loginTitle">輕盈自律，<br>從每一次開始</h1>
+        <p class="sub-description" id="loginDesc">
+          整合 InBody 體態洞察、課程預約、場館器械導覽與訓練飲食日誌。
+        </p>
+      </div>
+
+      <div class="login-card">
+        <div class="field-group">
+          <span class="field-label" id="roleLabel">身分角色（Role）</span>
+          <div class="pill-row" id="roleSelector">
+            <button type="button" class="pill-btn active" data-role="student" id="roleStudentBtn">學員 Member</button>
+            <button type="button" class="pill-btn" data-role="coach" id="roleCoachBtn">教練 Coach</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="loginName" id="nameLabel">會員 / 教練姓名</label>
+          <input id="loginName" class="input-control" type="text" value="陳威" placeholder="請輸入姓名" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="loginLang" id="langLabel">介面語系（Language）</label>
+          <select id="loginLang" class="select-control">
+            <option value="zh-TW" selected>繁體中文 (zh-TW)</option>
+            <option value="en-US">English (en-US)</option>
+          </select>
+        </div>
+
+        <button type="button" id="loginSubmitBtn" class="primary-btn">登入並前往首頁</button>
+      </div>
+    </section>
+
+    <!-- ================= MAIN APP SHELL (Closed for Modification) ================= -->
+    <section id="mainAppView" class="view-layer">
+      <div class="scroll-content" id="mainScroll">
+        <div class="top-nav">
+          <button type="button" class="back-btn" id="topBackBtn" aria-label="Back">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <span class="user-chip" id="userChip">學員 · 陳威</span>
+        </div>
+
+        <!-- Dynamic Module Mount Point -->
+        <div id="moduleMountPoint"></div>
+      </div>
+
+      <!-- Dynamic Bottom Navigation Mount Point -->
+      <footer class="bottom-nav-wrapper">
+        <nav class="bottom-nav" id="bottomNavMount" aria-label="Main Navigation"></nav>
+        <div class="home-indicator" aria-hidden="true"></div>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    /* ============================================================================
+     * 1. CENTRALIZED DOMAIN STORE
+     * ============================================================================ */
+    class GymStore {
+      constructor() {
+        this.state = {
+          roleKey: "student",
+          name: "陳威",
+          lang: "zh-TW",
+          activeModuleId: "home",
+          proteinIntake: 125,
+          proteinGoal: 160,
+          inbody: {
+            weight: 68.4,
+            fat: 15.8,
+            muscle: 33.6,
+            bmi: 22.1,
+            updated: false
+          },
+          bookedIds: new Set(["pt-2"]),
+          selectedDay: 14,
+          customExercises: [],
+          workoutLogs: {
+            14: [{ name: "槓鈴深蹲（股四頭、臀大肌）", weight: 70, unit: "kg", reps: 10, sets: 4 }],
+            12: [{ name: "啞鈴臥推（胸大肌、三頭肌）", weight: 22, unit: "kg", reps: 12, sets: 4 }]
+          },
+          dietEntries: [
+            { rice: 200, meat: 150, carbs: 56.0, protein: 39.0 }
+          ]
+        };
+      }
+
+      isEn() {
+        return this.state.lang === "en-US";
+      }
+    }
+
+    /* ============================================================================
+     * 2. GENERIC REGISTRY PATTERN (Open for Extension, Closed for Modification)
+     * ============================================================================ */
+    class ExtensionRegistry {
+      constructor() {
+        this.items = new Map();
+      }
+
+      register(item) {
+        if (!item || !item.id) throw new Error("Registered extension must have a unique id.");
+        this.items.set(item.id, item);
+        return this;
+      }
+
+      get(id) {
+        return this.items.get(id);
+      }
+
+      getAll() {
+        return Array.from(this.items.values());
+      }
+    }
+
+    /* ============================================================================
+     * 3. BOOKING CATEGORY STRATEGY (Open for Adding New Booking Types)
+     * ============================================================================ */
+    class BookingCategoryStrategy {
+      constructor({ id, labelZh, labelEn, slots }) {
+        this.id = id;
+        this.labelZh = labelZh;
+        this.labelEn = labelEn;
+        this.slots = slots.map(s => this._sanitize(s));
+      }
+
+      _sanitize(slot) {
+        const total = Math.max(1, Number(slot.total) || 1);
+        const quota = Math.min(total, Math.max(0, Number(slot.quota) || 0));
+        return { ...slot, total, quota };
+      }
+
+      getLabel(isEn) {
+        return isEn ? this.labelEn : this.labelZh;
+      }
+    }
+
+    /* ============================================================================
+     * 4. CORE APPLICATION SHELL (Closed for Modification when adding modules)
+     * ============================================================================ */
+    class FitCoreApp {
+      constructor(store) {
+        this.store = store;
+        this.moduleRegistry = new ExtensionRegistry();
+        this.mountEl = document.getElementById("moduleMountPoint");
+        this.navEl = document.getElementById("bottomNavMount");
+        this.toastEl = document.getElementById("toast");
+        this.toastTimer = null;
+      }
+
+      registerModule(pageModule) {
+        this.moduleRegistry.register(pageModule);
+        return this;
+      }
+
+      toast(msg) {
+        this.toastEl.textContent = msg;
+        this.toastEl.classList.add("show");
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => this.toastEl.classList.remove("show"), 2000);
+      }
+
+      switchModule(moduleId) {
+        const target = this.moduleRegistry.get(moduleId) || this.moduleRegistry.getAll()[0];
+        if (!target) return;
+        this.store.state.activeModuleId = target.id;
+        document.getElementById("mainScroll").scrollTop = 0;
+
+        const [s1, s2] = target.blobShift || ["0px, 0px", "0px, 0px"];
+        document.getElementById("blobPeach").style.transform = `translate(${s1})`;
+        document.getElementById("blobWarm").style.transform = `translate(${s2})`;
+
+        this.renderShell();
+      }
+
+      renderNav() {
+        const isEn = this.store.isEn();
+        const activeId = this.store.state.activeModuleId;
+        this.navEl.innerHTML = this.moduleRegistry.getAll().map(mod => `
+          <button type="button" class="nav-item ${mod.id === activeId ? "active" : ""}" data-mod-id="${mod.id}">
+            ${mod.iconSvg}
+            <span class="nav-label">${isEn ? mod.navEn : mod.navZh}</span>
+          </button>
+        `).join("");
+
+        this.navEl.querySelectorAll(".nav-item").forEach(btn => {
+          btn.addEventListener("click", () => this.switchModule(btn.dataset.modId));
+        });
+      }
+
+      renderShell() {
+        const isEn = this.store.isEn();
+        const roleText = this.store.state.roleKey === "coach"
+          ? (isEn ? "Coach" : "教練")
+          : (isEn ? "Member" : "學員");
+        document.getElementById("userChip").textContent = `${roleText} · ${this.store.state.name}`;
+
+        this.renderNav();
+        const activeMod = this.moduleRegistry.get(this.store.state.activeModuleId);
+        if (activeMod) {
+          this.mountEl.innerHTML = "";
+          activeMod.render(this.mountEl, {
+            store: this.store,
+            app: this,
+            isEn
+          });
+        }
+      }
+    }
+
+    /* ============================================================================
+     * 5. FEATURE MODULES
+     * ============================================================================ */
+
+    class HomeModule {
+      constructor() {
+        this.id = "home";
+        this.navZh = "首頁";
+        this.navEn = "Home";
+        this.blobShift = ["0px, 0px", "0px, 0px"];
+        this.iconSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>`;
+      }
+
+      render(container, { store, app, isEn }) {
+        const pct = Math.min(100, Math.round((store.state.proteinIntake / store.state.proteinGoal) * 100));
+        const diff = Math.max(0, store.state.proteinGoal - store.state.proteinIntake);
+
+        const notices = isEn ? [
+          {
+            badge: "Maintenance", type: "repair",
+            title: "Smith Machine #2 Cable Maintenance (Closed)",
+            desc: "Reopens 12/15 14:00 · Please use Free Weight Rack #1",
+            detail: "Smith Machine #2 cable and pulley assembly is under maintenance until 12/15 14:00. Please use Smith #1 or Free Weight Squat Racks."
+          },
+          {
+            badge: "Maintenance", type: "repair",
+            title: "Spin Bike #04 Pedal Service",
+            desc: "Single unit out of service · All other cardio machines open",
+            detail: "Spin Bike #04 left pedal thread is being repaired. All other spin bikes and treadmills are operating normally."
+          },
+          {
+            badge: "Promo", type: "promo",
+            title: "10% Off Whey Protein & New Friday Cardio Class",
+            desc: "Core Burn class added Friday evening · Check Booking tab",
+            detail: "Members get 10% off selected whey protein this week, plus a new Friday evening Core Burn class available in 2·Book."
+          }
+        ] : [
+          {
+            badge: "整修停用", type: "repair",
+            title: "史密斯機 #2 鋼索檢修中（暫停使用）",
+            desc: "預計 12/15 14:00 恢復 · 請改用自由重量區 #1 深蹲架",
+            detail: "史密斯機 #2 鋼索與滑輪組保養中，預計 12/15 14:00 恢復使用，建議改用 #1 史密斯機或自由重量區深蹲架。"
+          },
+          {
+            badge: "整修停用", type: "repair",
+            title: "有氧區飛輪車 #04 踏板維護中",
+            desc: "單台設備暫停使用 · 有氧區其餘器材正常開放",
+            detail: "有氧區飛輪車 #04 左側踏板螺紋修復中，其餘飛輪車與跑步機皆正常運作，歡迎安心使用。"
+          },
+          {
+            badge: "館方優惠", type: "promo",
+            title: "蛋白粉 9 折優惠與新開有氧課推播",
+            desc: "週五晚間新增核心燃脂團課 · 歡迎至「預約」查看名額",
+            detail: "本週精選蛋白粉享會員 9 折優惠，另於週五晚間新增核心燃脂有氧團課，可至「二·預約」查看剩餘名額。"
+          }
+        ];
+
+        container.innerHTML = `
+          <div style="margin-bottom: 18px;">
+            <div class="label-tag"><span class="label-dot"></span><span>${isEn ? "FITCORE · HOME OVERVIEW" : "FITCORE · 首頁總覽"}</span></div>
+            <h1 class="main-title">${isEn ? `Good morning, ${store.state.name}` : `早安，${store.state.name}`}</h1>
+          </div>
+
+          <div class="white-card" id="homeProgressCard" style="cursor:pointer;">
+            <div class="card-top-row">
+              <div>
+                <div class="card-title">${isEn ? "Daily Protein Intake Progress" : "今日蛋白質攝取進度"}</div>
+                <div class="card-status">${isEn ? `${store.state.proteinIntake}g logged / ${store.state.proteinGoal}g goal (${diff}g left)` : `已累計 ${store.state.proteinIntake}g / 目標 ${store.state.proteinGoal}g（尚差 ${diff}g）`}</div>
+              </div>
+              <div class="card-percentage">${pct}<span>%</span></div>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: ${pct}%;"></div>
+            </div>
+          </div>
+
+          <div class="section-heading">${isEn ? "Gym Announcements & Equipment Maintenance" : "館方公告與器材整修狀態"}</div>
+          <div>
+            ${notices.map(n => `
+              <div class="notice-item" onclick="this.classList.toggle('open')">
+                <div class="notice-head">
+                  <span class="badge ${n.type === "repair" ? "badge-repair" : "badge-promo"}">${n.badge}</span>
+                  <div>
+                    <div class="notice-title">${n.title}</div>
+                    <div class="notice-desc">${n.desc}</div>
+                  </div>
+                </div>
+                <div class="notice-detail-box">${n.detail}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+
+        container.querySelector("#homeProgressCard").addEventListener("click", () => app.switchModule("data"));
+      }
+    }
+
+    class BodyDataModule {
+      constructor() {
+        this.id = "data";
+        this.navZh = "一·數據";
+        this.navEn = "1·Data";
+        this.blobShift = ["-18px, 12px", "14px, -8px"];
+        this.iconSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 9l-5 5-3-3-4 4"/></svg>`;
+      }
+
+      render(container, { store, app, isEn }) {
+        const b = store.state.inbody;
+        container.innerHTML = `
+          <div style="margin-bottom: 16px;">
+            <div class="label-tag"><span class="label-dot"></span><span>${isEn ? "1 · BODY DATA (INBODY)" : "一 · 身體數據 (INBODY)"}</span></div>
+            <h1 class="main-title sm">${isEn ? "InBody Metrics" : "InBody 體態數據"}</h1>
+            <p class="sub-description">${isEn ? "Track weight, body fat percentage, and skeletal muscle mass." : "追蹤體重、體脂率與骨骼肌重變化，並可更新最新測量紀錄。"}</p>
+          </div>
+
+          <div class="white-card">
+            <div class="card-top-row">
+              <div>
+                <div class="card-title">${b.updated ? (isEn ? "Latest Scan: 2026/12/14 (Updated)" : "最新測量：2026/12/14（已更新）") : (isEn ? "Latest Scan: 2026/12/10" : "最新測量：2026/12/10")}</div>
+                <div class="card-status">${isEn ? "vs Previous: Body Fat -0.6% · Muscle +0.4 kg" : "較前次測量：體脂 -0.6% · 骨骼肌 +0.4 kg"}</div>
+              </div>
+              <span class="badge badge-ok">${isEn ? "Optimal" : "狀態良好"}</span>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">${isEn ? "Weight" : "體重 Weight"}</div>
+                <div class="metric-val">${b.weight.toFixed(1)} kg</div>
+                <div class="metric-diff">${isEn ? "-0.5 kg vs last" : "-0.5 kg vs 上次"}</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">${isEn ? "Body Fat %" : "體脂率 Body Fat"}</div>
+                <div class="metric-val">${b.fat.toFixed(1)} %</div>
+                <div class="metric-diff">${isEn ? "-0.6 % vs last" : "-0.6 % vs 上次"}</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">${isEn ? "Skeletal Muscle" : "骨骼肌重 Muscle"}</div>
+                <div class="metric-val">${b.muscle.toFixed(1)} kg</div>
+                <div class="metric-diff">${isEn ? "+0.4 kg vs last" : "+0.4 kg vs 上次"}</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">BMI</div>
+                <div class="metric-val">${b.bmi.toFixed(1)}</div>
+                <div class="metric-diff">${isEn ? "Normal range" : "標準區間"}</div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:8px; margin-top:8px; align-items:center;">
+              <input id="inWeight" class="input-control" type="number" step="0.1" placeholder="${isEn ? "New weight (kg)" : "輸入新體重 (kg)"}" style="height:38px; font-size:12px;" />
+              <input id="inFat" class="input-control" type="number" step="0.1" placeholder="${isEn ? "New fat (%)" : "新體脂 (%)"}" style="height:38px; font-size:12px;" />
+              <button type="button" class="secondary-btn" id="btnUpdInbody">${isEn ? "Update" : "更新"}</button>
+            </div>
+          </div>
+        `;
+
+        container.querySelector("#btnUpdInbody").addEventListener("click", () => {
+          const w = parseFloat(container.querySelector("#inWeight").value);
+          const f = parseFloat(container.querySelector("#inFat").value);
+          let ok = false;
+          if (!isNaN(w) && w > 20 && w < 250) { b.weight = w; ok = true; }
+          if (!isNaN(f) && f > 2 && f < 65) { b.fat = f; ok = true; }
+          if (ok) {
+            b.updated = true;
+            app.renderShell();
+            app.toast(isEn ? "InBody updated" : "已更新 InBody 測量數據");
+          } else {
+            app.toast(isEn ? "Enter valid weight or body fat" : "請輸入有效的體重或體脂數值");
+          }
+        });
+      }
+    }
+
+    class BookingModule {
+      constructor(bookingRegistry) {
+        this.id = "booking";
+        this.navZh = "二·預約";
+        this.navEn = "2·Book";
+        this.blobShift = ["14px, 16px", "-16px, 10px"];
+        this.iconSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+        this.registry = bookingRegistry;
+        this.activeCatId = bookingRegistry.getAll()[0]?.id || "pt";
+      }
+
+      render(container, { store, app, isEn }) {
+        const categories = this.registry.getAll();
+        if (!this.registry.get(this.activeCatId) && categories.length) {
+          this.activeCatId = categories[0].id;
+        }
+        const activeCat = this.registry.get(this.activeCatId);
+
+        container.innerHTML = `
+          <div style="margin-bottom: 14px;">
+            <div class="label-tag"><span class="label-dot"></span><span>${isEn ? "2 · CLASS & CONSULTATION BOOKING" : "二 · 課程與諮詢預約"}</span></div>
+            <h1 class="main-title sm">${isEn ? "Sessions & Booking" : "課程與飲食預約"}</h1>
+            <p class="sub-description">${isEn ? "Select any registered booking category. Full slots lock automatically." : "選擇預約類別並檢核剩餘名額，額滿時段將自動鎖定。"}</p>
+          </div>
+
+          <div class="subtab-bar" id="bkCatBar">
+            ${categories.map(cat => `
+              <button type="button" class="subtab-btn ${cat.id === this.activeCatId ? "active" : ""}" data-cat="${cat.id}">
+                ${cat.getLabel(isEn)}
+              </button>
+            `).join("")}
+          </div>
+
+          <div id="bkSlotsArea">
+            ${(activeCat ? activeCat.slots : []).map(slot => {
+              const isBooked = store.state.bookedIds.has(slot.id);
+              const isFull = slot.quota <= 0 && !isBooked;
+              const title = isEn ? slot.titleEn : slot.titleZh;
+              const time = isEn ? slot.timeEn : slot.timeZh;
+              const btnLabel = isBooked
+                ? (isEn ? "Booked (Cancel)" : "已預約（取消）")
+                : (isFull ? (isEn ? "Full" : "已額滿") : (isEn ? "Book" : "預約"));
+              return `
+                <div class="slot-card ${isFull ? "full" : ""}">
+                  <div class="slot-info">
+                    <div class="slot-time">${time}</div>
+                    <div class="slot-meta">${title}</div>
+                  </div>
+                  <div class="slot-action-box">
+                    <div class="slot-quota-text">${isEn ? `${slot.quota}/${slot.total} left` : `剩餘名額 ${slot.quota}/${slot.total}`}</div>
+                    <button type="button" class="slot-btn ${isBooked ? "booked" : ""}" data-slot-id="${slot.id}" ${isFull ? "disabled" : ""}>
+                      ${btnLabel}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+
+        container.querySelectorAll("#bkCatBar .subtab-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            this.activeCatId = btn.dataset.cat;
+            app.renderShell();
+          });
+        });
+
+        container.querySelectorAll(".slot-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const slotId = btn.dataset.slotId;
+            const slot = activeCat.slots.find(s => s.id === slotId);
+            if (!slot) return;
+            if (store.state.bookedIds.has(slotId)) {
+              store.state.bookedIds.delete(slotId);
+              slot.quota = Math.min(slot.total, slot.quota + 1);
+              app.toast(isEn ? "Booking cancelled" : "已取消預約");
+            } else if (slot.quota > 0) {
+              store.state.bookedIds.add(slotId);
+              slot.quota = Math.max(0, slot.quota - 1);
+              app.toast(isEn ? "Booking confirmed" : "預約已確認");
+            }
+            app.renderShell();
+          });
+        });
+      }
+    }
+
+    class FacilityModule {
+      constructor() {
+        this.id = "facility";
+        this.navZh = "三·場館";
+        this.navEn = "3·Gym";
+        this.blobShift = ["-12px, -10px", "18px, 14px"];
+        this.iconSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>`;
+        this.mode = "equip";
+      }
+
+      render(container, { app, isEn }) {
+        const equipment = isEn ? [
+          { name: "Smith Machine #2", zone: "Free Weights", muscle: "Chest / Quads", status: "repair", guide: "Cable and pulley maintenance in progress. Please use Smith #1 or squat racks." },
+          { name: "Lat Pulldown Machine", zone: "Selectorized Zone", muscle: "Lats / Traps", status: "ok", guide: "1. Adjust thigh pad snugly\n2. Grip wide and pull bar to upper chest\n3. Return slowly with controlled eccentric." },
+          { name: "Spin Bike #04", zone: "Cardio Zone", muscle: "Cardio / Legs", status: "repair", guide: "Left pedal thread under repair. Please use any other available spin bike." },
+          { name: "Seated Leg Press", zone: "Lower Body Zone", muscle: "Quads / Glutes", status: "ok", guide: "1. Keep lower back flat against seat\n2. Place feet shoulder-width apart\n3. Lower to ~90° knee bend and press without locking knees." }
+        ] : [
+          { name: "史密斯機 #2", zone: "自由重量區", muscle: "胸大肌 / 股四頭肌", status: "repair", guide: "目前進行鋼索與滑輪組保養，暫停使用。請改用 #1 史密斯機或深蹲架。" },
+          { name: "滑輪下拉機 (Lat Pulldown)", zone: "機械訓練區", muscle: "闊背肌 / 斜方肌", status: "ok", guide: "1. 調整大腿固定墊貼合雙腿\n2. 雙手寬握下拉桿至鎖骨上方\n3. 控制離心緩慢回放，避免聳肩。" },
+          { name: "飛輪車 #04", zone: "有氧訓練區", muscle: "心肺耐力 / 腿部肌群", status: "repair", guide: "左側踏板螺紋維護中，暫停使用。建議改選其餘正常運作之飛輪車。" },
+          { name: "坐姿腿推機 (Leg Press)", zone: "下肢訓練區", muscle: "股四頭肌 / 臀大肌", status: "ok", guide: "1. 下背緊貼椅背，雙腳與肩同寬踩踏板\n2. 下放至膝關節約 90 度即推起\n3. 切勿將膝關節完全鎖死。" }
+        ];
+
+        container.innerHTML = `
+          <div style="margin-bottom: 14px;">
+            <div class="label-tag"><span class="label-dot"></span><span>${isEn ? "3 · FACILITY & EQUIPMENT GUIDE" : "三 · 場館與器械導覽"}</span></div>
+            <h1 class="main-title sm">${isEn ? "Gym & Equipment" : "場館與器械介紹"}</h1>
+            <p class="sub-description">${isEn ? "Switch between gym overview and equipment guides. Tap any item for steps." : "切換場館介紹與器械使用說明，點選器械展開操作步驟。"}</p>
+          </div>
+
+          <div class="subtab-bar">
+            <button type="button" class="subtab-btn ${this.mode === "equip" ? "active" : ""}" data-fmode="equip">${isEn ? "Equipment Guide" : "器械功能使用介紹"}</button>
+            <button type="button" class="subtab-btn ${this.mode === "intro" ? "active" : ""}" data-fmode="intro">${isEn ? "Gym Overview" : "場館介紹"}</button>
+          </div>
+
+          ${this.mode === "intro" ? `
+            <div class="white-card">
+              <div class="card-title" style="margin-bottom:8px;">${isEn ? "FitCore Smart Facility Overview" : "FitCore 智慧場館空間介紹"}</div>
+              <p class="card-status" style="line-height:1.6;">
+                ${isEn
+                  ? "Equipped with a <strong>Free Weights Zone</strong>, <strong>Selectorized Machines Zone</strong>, <strong>Cardio Zone</strong>, and <strong>1-on-1 Nutrition Room</strong> with real-time equipment status updates."
+                  : "全館劃分為<strong>自由重量區</strong>、<strong>機械訓練區</strong>、<strong>有氧訓練區</strong>與<strong>一對一營養諮詢室</strong>。支援多語系介面與即時器材狀態同步，協助學員安全有效達成訓練目標。"}
+              </p>
+            </div>
+          ` : equipment.map(eq => `
+            <div class="equip-card" onclick="this.classList.toggle('open')">
+              <div class="equip-header">
+                <div>
+                  <div class="notice-title">${eq.name}</div>
+                  <div class="notice-desc">${eq.zone} · ${eq.muscle}</div>
+                </div>
+                <span class="badge ${eq.status === "repair" ? "badge-repair" : "badge-ok"}">${eq.status === "repair" ? (isEn ? "Maintenance" : "整修中") : (isEn ? "Available" : "可正常使用")}</span>
+              </div>
+              <div class="equip-guide">${eq.guide.replace(/\n/g, "<br>")}</div>
+            </div>
+          `).join("")}
+        `;
+
+        container.querySelectorAll(".subtab-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            this.mode = btn.dataset.fmode;
+            app.renderShell();
+          });
+        });
+      }
+    }
+
+    class WorkoutAndDietModule {
+      constructor() {
+        this.id = "workout";
+        this.navZh = "四·訓練";
+        this.navEn = "4·Train";
+        this.blobShift = ["10px, -12px", "-10px, 16px"];
+        this.iconSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 9v6"/><path d="M20 9v6"/><path d="M12 6.5v11"/></svg>`;
+        this.subMode = "gym";
+      }
+
+      render(container, { store, app, isEn }) {
+        const dows = isEn ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["日", "一", "二", "三", "四", "五", "六"];
+        const presets = isEn
+          ? ["Barbell Squat (Quads, Glutes)", "Dumbbell Bench Press (Chest, Triceps)", "Lat Pulldown (Lats, Biceps)", "Romanian Deadlift (Hamstrings, Glutes)", "Seated Shoulder Press (Delts)"]
+          : ["槓鈴深蹲（股四頭、臀大肌）", "啞鈴臥推（胸大肌、三頭肌）", "滑輪下拉（闊背肌、二頭肌）", "羅馬尼亞硬舉（腿後側、臀肌）", "坐姿肩推（三角肌前/中束）"];
+        const allExercises = [...presets, ...store.state.customExercises];
+        const dayList = store.state.workoutLogs[store.state.selectedDay] || [];
+
+        let calCells = dows.map(d => `<div class="cal-dow">${d}</div>`).join("") + `<div></div><div></div>`;
+        for (let d = 1; d <= 31; d++) {
+          const hasLog = Array.isArray(store.state.workoutLogs[d]) && store.state.workoutLogs[d].length > 0;
+          const sel = store.state.selectedDay === d ? "selected" : "";
+          calCells += `<button type="button" class="cal-day ${hasLog ? "has-log" : ""} ${sel}" data-day="${d}">${d}</button>`;
+        }
+
+        container.innerHTML = `
+          <div style="margin-bottom: 14px;">
+            <div class="label-tag"><span class="label-dot"></span><span>${isEn ? "4 · WORKOUT & DIET LOG" : "四 · 健身紀錄與飲食估算"}</span></div>
+            <h1 class="main-title sm">${isEn ? "Training & Nutrition" : "訓練與飲食日誌"}</h1>
+            <p class="sub-description">${isEn ? "Pick a calendar date to log exercises, or estimate macros from rice and meat." : "點選日曆日期記錄動作，或依米飯與肉類克數估算營養。"}</p>
+          </div>
+
+          <div class="subtab-bar">
+            <button type="button" class="subtab-btn ${this.subMode === "gym" ? "active" : ""}" data-wmode="gym">${isEn ? "Workout Log (Calendar)" : "健身紀錄（日曆）"}</button>
+            <button type="button" class="subtab-btn ${this.subMode === "diet" ? "active" : ""}" data-wmode="diet">${isEn ? "Diet Data (Rice / Meat)" : "飲食數據（米飯/肉量）"}</button>
+          </div>
+
+          ${this.subMode === "gym" ? `
+            <div class="white-card">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div class="card-title">${isEn ? "December 2026 Calendar" : "2026 年 12 月訓練日曆"}</div>
+                <span style="font-size:12px; color:var(--accent-orange); font-weight:600;">${isEn ? `Selected: Dec ${store.state.selectedDay}` : `已選：12/${store.state.selectedDay}`}</span>
+              </div>
+              <div class="calendar-grid">${calCells}</div>
+            </div>
+
+            <div class="white-card">
+              <div class="card-title" style="margin-bottom:10px;">${isEn ? `Dec ${store.state.selectedDay} Exercise Log` : `12/${store.state.selectedDay} 訓練動作紀錄`}</div>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <div class="field-group">
+                  <label class="field-label">${isEn ? "Select or Create Exercise" : "選擇或新增訓練動作"}</label>
+                  <select id="exSel" class="select-control" style="height:40px; font-size:13px;">
+                    ${allExercises.map(ex => `<option value="${ex}">${ex}</option>`).join("")}
+                    <option value="__CUSTOM__">${isEn ? "+ Create custom exercise..." : "＋ 自行建立新動作..."}</option>
+                  </select>
+                </div>
+
+                <div id="customRow" style="display:none; gap:8px; align-items:center;">
+                  <input id="customInput" class="input-control" type="text" placeholder="${isEn ? "Enter custom exercise name" : "輸入自訂動作名稱"}" style="height:38px; font-size:13px; flex:1;" />
+                  <button type="button" class="secondary-btn" id="btnCreateEx">${isEn ? "Add" : "建立"}</button>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1.45fr 1fr 1fr; gap:8px;">
+                  <div class="field-group">
+                    <label class="field-label">${isEn ? "Weight" : "重量"}</label>
+                    <div style="display:flex; gap:4px;">
+                      <input id="wVal" class="input-control" type="number" value="60" style="height:38px; font-size:13px; padding:0 8px;" />
+                      <select id="wUnit" class="select-control" style="height:38px; font-size:12px; width:56px; padding:0 4px;">
+                        <option value="kg" selected>kg</option>
+                        <option value="lb">lb</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">${isEn ? "Reps" : "次數"}</label>
+                    <input id="rVal" class="input-control" type="number" value="10" style="height:38px; font-size:13px; padding:0 10px;" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">${isEn ? "Sets" : "組數"}</label>
+                    <input id="sVal" class="input-control" type="number" value="4" style="height:38px; font-size:13px; padding:0 10px;" />
+                  </div>
+                </div>
+
+                <button type="button" id="btnAddWorkout" class="primary-btn" style="height:40px; font-size:14px;">${isEn ? "Add to Daily Log" : "加入當日健身紀錄"}</button>
+              </div>
+
+              <div style="margin-top:12px;">
+                ${dayList.length === 0
+                  ? `<div class="card-status" style="text-align:center; padding:10px 0;">${isEn ? `No exercises logged on Dec ${store.state.selectedDay} yet.` : `12/${store.state.selectedDay} 尚無訓練紀錄，選擇動作後即可新增。`}</div>`
+                  : dayList.map((item, idx) => {
+                      const vol = (item.weight * item.reps * item.sets).toLocaleString();
+                      const line = isEn
+                        ? `${item.weight}${item.unit} · ${item.reps} reps × ${item.sets} sets (Vol ${vol}${item.unit})`
+                        : `${item.weight}${item.unit} · ${item.reps}下 × ${item.sets}組（容量 ${vol}${item.unit}）`;
+                      return `
+                        <div class="log-entry">
+                          <div><strong>${item.name}</strong> · ${line}</div>
+                          <button type="button" class="del-link" data-del-idx="${idx}">${isEn ? "Delete" : "刪除"}</button>
+                        </div>
+                      `;
+                    }).join("")}
+              </div>
+            </div>
+          ` : `
+            <div class="white-card">
+              <div class="card-title" style="margin-bottom:8px;">${isEn ? "Rice & Meat Macro Estimator" : "米飯與肉類營養估算"}</div>
+              <p class="card-status" style="margin-bottom:12px;">${isEn ? "Estimated using ~28% carbs for cooked rice and ~26% protein for cooked meat." : "以熟白飯約 28% 碳水、熟肉類約 26% 蛋白質估算。"}</p>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                <div class="field-group">
+                  <label class="field-label">${isEn ? "Cooked Rice (g)" : "白飯克數 (g)"}</label>
+                  <input id="riceIn" class="input-control" type="number" value="200" min="0" step="10" style="height:40px;" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label">${isEn ? "Meat Portion (g)" : "肉類克數 (g)"}</label>
+                  <input id="meatIn" class="input-control" type="number" value="150" min="0" step="10" style="height:40px;" />
+                </div>
+              </div>
+
+              <div class="metrics-grid" style="margin-bottom:12px;">
+                <div class="metric-box">
+                  <div class="metric-label">${isEn ? "Est. Carbs" : "預估澱粉 / 碳水"}</div>
+                  <div class="metric-val" id="carbsOut">56.0 g</div>
+                  <div class="metric-diff" id="riceBowlOut">${isEn ? "~1.0 rice bowls" : "約 1.0 碗飯"}</div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-label">${isEn ? "Est. Protein" : "預估蛋白質"}</div>
+                  <div class="metric-val" id="protOut">39.0 g</div>
+                  <div class="metric-diff" id="meatPalmOut">${isEn ? "~1.5 meat servings" : "約 1.5 份肉量"}</div>
+                </div>
+              </div>
+
+              <button type="button" id="btnSaveDiet" class="primary-btn" style="height:40px; font-size:14px;">${isEn ? "Save to Today's Diet & Update" : "寫入今日飲食並更新進度"}</button>
+              <div style="margin-top:12px;">
+                ${store.state.dietEntries.map(e => `
+                  <div class="log-entry">
+                    <span>${isEn ? `Rice ${e.rice}g + Meat ${e.meat}g → Carbs ${e.carbs}g / Protein ${e.protein}g` : `白飯 ${e.rice}g + 肉類 ${e.meat}g → 碳水 ${e.carbs}g / 蛋白質 ${e.protein}g`}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          `}
+        `;
+
+        container.querySelectorAll("[data-wmode]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            this.subMode = btn.dataset.wmode;
+            app.renderShell();
+          });
+        });
+
+        if (this.subMode === "gym") {
+          container.querySelectorAll(".cal-day").forEach(btn => {
+            btn.addEventListener("click", () => {
+              store.state.selectedDay = Number(btn.dataset.day);
+              app.renderShell();
+            });
+          });
+
+          const exSel = container.querySelector("#exSel");
+          const customRow = container.querySelector("#customRow");
+          exSel.addEventListener("change", () => {
+            customRow.style.display = exSel.value === "__CUSTOM__" ? "flex" : "none";
+          });
+
+          container.querySelector("#btnCreateEx").addEventListener("click", () => {
+            const val = container.querySelector("#customInput").value.trim();
+            if (!val) return app.toast(isEn ? "Enter an exercise name" : "請輸入新動作名稱");
+            store.state.customExercises.push(val);
+            app.renderShell();
+            app.toast(isEn ? `Added: ${val}` : `已建立新動作：${val}`);
+          });
+
+          container.querySelector("#btnAddWorkout").addEventListener("click", () => {
+            let name = exSel.value;
+            if (name === "__CUSTOM__") {
+              name = container.querySelector("#customInput").value.trim();
+              if (!name) return app.toast(isEn ? "Enter custom exercise name" : "請輸入自訂動作名稱");
+            }
+            const weight = parseFloat(container.querySelector("#wVal").value) || 0;
+            const unit = container.querySelector("#wUnit").value;
+            const reps = Math.max(1, parseInt(container.querySelector("#rVal").value, 10) || 1);
+            const sets = Math.max(1, parseInt(container.querySelector("#sVal").value, 10) || 1);
+
+            if (!store.state.workoutLogs[store.state.selectedDay]) store.state.workoutLogs[store.state.selectedDay] = [];
+            store.state.workoutLogs[store.state.selectedDay].push({ name, weight, unit, reps, sets });
+            app.renderShell();
+            app.toast(isEn ? `Logged ${name}` : `已記錄 12/${store.state.selectedDay} ${name}`);
+          });
+
+          container.querySelectorAll("[data-del-idx]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              store.state.workoutLogs[store.state.selectedDay].splice(Number(btn.dataset.delIdx), 1);
+              app.renderShell();
+              app.toast(isEn ? "Deleted" : "已刪除紀錄");
+            });
+          });
+        } else {
+          const riceIn = container.querySelector("#riceIn");
+          const meatIn = container.querySelector("#meatIn");
+          const recalc = () => {
+            const r = Math.max(0, parseFloat(riceIn.value) || 0);
+            const m = Math.max(0, parseFloat(meatIn.value) || 0);
+            container.querySelector("#carbsOut").textContent = `${(r * 0.28).toFixed(1)} g`;
+            container.querySelector("#protOut").textContent = `${(m * 0.26).toFixed(1)} g`;
+            container.querySelector("#riceBowlOut").textContent = isEn ? `~${(r / 200).toFixed(1)} rice bowls` : `約 ${(r / 200).toFixed(1)} 碗飯`;
+            container.querySelector("#meatPalmOut").textContent = isEn ? `~${(m / 100).toFixed(1)} meat servings` : `約 ${(m / 100).toFixed(1)} 份肉量`;
+          };
+          riceIn.addEventListener("input", recalc);
+          meatIn.addEventListener("input", recalc);
+
+          container.querySelector("#btnSaveDiet").addEventListener("click", () => {
+            const r = Math.max(0, parseFloat(riceIn.value) || 0);
+            const m = Math.max(0, parseFloat(meatIn.value) || 0);
+            if (r <= 0 && m <= 0) return app.toast(isEn ? "Enter rice or meat > 0" : "請輸入大於 0 的克數");
+            const carbs = Number((r * 0.28).toFixed(1));
+            const protein = Number((m * 0.26).toFixed(1));
+            store.state.dietEntries.unshift({ rice: r, meat: m, carbs, protein });
+            store.state.proteinIntake += Math.round(protein);
+            app.renderShell();
+            app.toast(isEn ? `+${Math.round(protein)}g protein logged` : `已寫入飲食紀錄（+約 ${Math.round(protein)}g 蛋白質）`);
+          });
+        }
+      }
+    }
+
+    /* ============================================================================
+     * 6. COMPOSITION ROOT (Register Modules & Booking Categories)
+     * ============================================================================ */
+    const store = new GymStore();
+    const app = new FitCoreApp(store);
+
+    const bookingRegistry = new ExtensionRegistry()
+      .register(new BookingCategoryStrategy({
+        id: "pt",
+        labelZh: "教練課預約",
+        labelEn: "Personal Training",
+        slots: [
+          { id: "pt-1", timeZh: "12/15 (二) 18:00", timeEn: "12/15 (Tue) 18:00", titleZh: "一對一肌力增肌 · 陳教練", titleEn: "1-on-1 Strength · Coach Chen", quota: 1, total: 1 },
+          { id: "pt-2", timeZh: "12/16 (三) 19:30", timeEn: "12/16 (Wed) 19:30", titleZh: "動作控制與核心 · 陳教練", titleEn: "Core & Control · Coach Chen", quota: 1, total: 2 },
+          { id: "pt-3", timeZh: "12/17 (四) 17:00", timeEn: "12/17 (Thu) 17:00", titleZh: "下肢爆發力訓練 · 林教練", titleEn: "Lower Power · Coach Lin", quota: 0, total: 2 }
+        ]
+      }))
+      .register(new BookingCategoryStrategy({
+        id: "cardio",
+        labelZh: "有氧課預約",
+        labelEn: "Cardio Classes",
+        slots: [
+          { id: "cd-1", timeZh: "12/15 (二) 20:00", timeEn: "12/15 (Tue) 20:00", titleZh: "節奏飛輪燃脂課 · 琪琪", titleEn: "Rhythm Spin Burn · Kiki", quota: 4, total: 15 },
+          { id: "cd-2", timeZh: "12/16 (三) 18:30", timeEn: "12/16 (Wed) 18:30", titleZh: "低衝擊有氧雕塑 · 阿哲", titleEn: "Low-Impact Cardio · Zhe", quota: 0, total: 12 }
+        ]
+      }))
+      .register(new BookingCategoryStrategy({
+        id: "diet",
+        labelZh: "個人飲食諮詢",
+        labelEn: "Diet Consult",
+        slots: [
+          { id: "dt-1", timeZh: "12/16 (三) 14:00", timeEn: "12/16 (Wed) 14:00", titleZh: "增肌期外食分配 · 營養師", titleEn: "Bulking Meal Plan · Dietitian", quota: 2, total: 3 },
+          { id: "dt-2", timeZh: "12/18 (五) 15:30", timeEn: "12/18 (Fri) 15:30", titleZh: "InBody 營養處方 · 營養師", titleEn: "InBody & Nutrition · Dietitian", quota: 1, total: 2 }
+        ]
+      }));
+
+    app
+      .registerModule(new HomeModule())
+      .registerModule(new BodyDataModule())
+      .registerModule(new BookingModule(bookingRegistry))
+      .registerModule(new FacilityModule())
+      .registerModule(new WorkoutAndDietModule());
+
+    /* ============================================================================
+     * 7. LOGIN SCREEN BINDINGS
+     * ============================================================================ */
+    function updateLoginLocale() {
+      const isEn = store.isEn();
+      document.documentElement.lang = isEn ? "en" : "zh-Hant";
+      document.getElementById("loginTag").textContent = isEn ? "FITCORE · SMART GYM SYSTEM" : "FITCORE · 智慧健身系統";
+      document.getElementById("loginTitle").innerHTML = isEn ? "Calm Discipline,<br>Every Session" : "輕盈自律，<br>從每一次開始";
+      document.getElementById("loginDesc").textContent = isEn
+        ? "Unifying InBody insights, class booking, equipment guides, and training & diet logs."
+        : "整合 InBody 體態洞察、課程預約、場館器械導覽與訓練飲食日誌。";
+      document.getElementById("roleLabel").textContent = isEn ? "Role" : "身分角色（Role）";
+      document.getElementById("roleStudentBtn").textContent = isEn ? "Member" : "學員 Member";
+      document.getElementById("roleCoachBtn").textContent = isEn ? "Coach" : "教練 Coach";
+      document.getElementById("nameLabel").textContent = isEn ? "Member / Coach Name" : "會員 / 教練姓名";
+      document.getElementById("loginName").placeholder = isEn ? "Enter your name" : "請輸入姓名";
+      document.getElementById("langLabel").textContent = isEn ? "Language" : "介面語系（Language）";
+      document.getElementById("loginSubmitBtn").textContent = isEn ? "Sign In to Home" : "登入並前往首頁";
+    }
+
+    document.querySelectorAll("#roleSelector .pill-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#roleSelector .pill-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        store.state.roleKey = btn.dataset.role;
+      });
+    });
+
+    document.getElementById("loginLang").addEventListener("change", (e) => {
+      store.state.lang = e.target.value;
+      updateLoginLocale();
+      app.toast(store.isEn() ? "Switched to English" : "已切換為繁體中文");
+    });
+
+    document.getElementById("loginSubmitBtn").addEventListener("click", () => {
+      const isEn = store.isEn();
+      store.state.name = document.getElementById("loginName").value.trim() || (isEn ? "Member" : "陳威");
+      document.getElementById("loginView").classList.remove("active");
+      document.getElementById("mainAppView").classList.add("active");
+      app.switchModule("home");
+      app.toast(isEn ? `Welcome, ${store.state.name}` : `歡迎回來，${store.state.name}`);
+    });
+
+    document.getElementById("topBackBtn").addEventListener("click", () => {
+      if (store.state.activeModuleId !== "home") {
+        app.switchModule("home");
+      } else {
+        document.getElementById("mainAppView").classList.remove("active");
+        document.getElementById("loginView").classList.add("active");
+        app.toast(isEn ? "Returned to login" : "已返回登入畫面");
+      }
+    });
+
+    updateLoginLocale();
+  </script>
+</body>
+</html>
